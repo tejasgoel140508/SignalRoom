@@ -1,5 +1,9 @@
 import {HttpError} from './http';
-export function allowedEmail(email:unknown){return typeof email==='string'&&(process.env.AUTH_ALLOWED_EMAILS||'').split(',').map(s=>s.trim().toLowerCase()).filter(Boolean).includes(email.toLowerCase());}
+export function allowedEmail(email:unknown){
+ if(typeof email!=='string')return false;
+ const entries=(process.env.AUTH_ALLOWED_EMAILS||'').split(',').map(s=>s.trim().toLowerCase()).filter(Boolean);
+ return entries.includes('*')||entries.includes(email.toLowerCase());
+}
 export async function authRequest(path:string,payload?:unknown,token?:string){
  const base=process.env.SUPABASE_URL,key=process.env.SUPABASE_ANON_KEY;
  if(!base||!key)throw new HttpError(503,'Configure SUPABASE_URL, SUPABASE_ANON_KEY and AUTH_ALLOWED_EMAILS on the server');
