@@ -1,0 +1,18 @@
+services:
+  - type: web
+    name: signalroom
+    runtime: node
+    plan: free
+    buildCommand: npm ci && npm run build
+    startCommand: npm start -- --hostname 0.0.0.0 --port $PORT
+    envVars:
+      - key: NODE_VERSION
+        value: 24
+      - key: DATABASE_URL
+        sync: false
+      - key: DASHBOARD_TOKEN
+        generateValue: true
+      - key: PAGERDUTY_WEBHOOK_SECRET
+        sync: false
+      - key: ENABLE_SIMULATION
+        value: "true"
