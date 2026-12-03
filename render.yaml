@@ -16,3 +16,10 @@ services:
         sync: false
       - key: ENABLE_SIMULATION
         value: "true"
+
+      - key: SUPABASE_URL
+        sync: false
+      - key: SUPABASE_ANON_KEY
+        sync: false
+      - key: AUTH_ALLOWED_EMAILS
+        sync: false

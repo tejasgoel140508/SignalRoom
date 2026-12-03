@@ -22,11 +22,11 @@ test('raw HMAC signatures: exact bytes, rotation, invalid and missing signatures
  for(const header of [null,'v1=nope',`v2=${signature}`])assert.equal(verifySignature(raw,header,'secret'),false);
  assert.equal(verifySignature(raw,`v1=${signature}`,''),false);
 });
-test('same-origin checks respect browser Host and reject foreign origins; auth protects data',()=>{
+test('same-origin checks respect browser Host and reject foreign origins; auth protects data',async()=>{
  assert.doesNotThrow(()=>sameOrigin(new Request('http://localhost:3000/api/simulate',{headers:{host:'127.0.0.1:3000',origin:'http://127.0.0.1:3000'}})));
  assert.throws(()=>sameOrigin(new Request('http://localhost:3000/api/simulate',{headers:{host:'127.0.0.1:3000',origin:'https://attacker.example'}})));
  process.env.DASHBOARD_TOKEN='test-long-token';
- try{assert.throws(()=>authorize(new Request('http://localhost/api/incidents')));assert.doesNotThrow(()=>authorize(new Request('http://localhost/api/incidents',{headers:{cookie:`signalroom_session=${sessionValue()}`}})));}finally{delete process.env.DASHBOARD_TOKEN;}
+ try{await assert.rejects(authorize(new Request('http://localhost/api/incidents')));await assert.doesNotReject(()=>authorize(new Request('http://localhost/api/incidents',{headers:{authorization:'Bearer test-long-token'}})));}finally{delete process.env.DASHBOARD_TOKEN;}
 });
 test('validates webhook data and refuses unsupported events',()=>{
  assert.equal(eventSchema.safeParse(mockIncident()).success,true);

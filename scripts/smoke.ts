@@ -20,6 +20,10 @@ async function main(){
   let incident;for(let n=0;n<30;n++){const data=await (await fetch(`${url}/api/incidents`,{headers})).json();incident=data.incidents.find((i:{id:string})=>i.id===id);if(incident?.brief)break;await new Promise(r=>setTimeout(r,100));}
   assert.equal(incident?.triage_source,'local');assert.equal(incident?.simulated,1);assert.ok(JSON.parse(incident.brief).likely_root_causes.length>=2);
   for(const action of ['acknowledged','resolved','regenerate']){const response=await fetch(`${url}/api/incidents/${id}`,{method:'POST',headers,body:JSON.stringify({action})});assert.equal(response.status,200);}
+  const history=await fetch(`${url}/api/incidents/${id}/history`,{headers});assert.equal(history.status,200);assert.ok((await history.json()).events.some((e:{kind:string})=>e.kind==='resolved'));
+  const report=await fetch(`${url}/api/incidents/${id}/history?export=true`,{headers});assert.equal(report.status,200);assert.match(report.headers.get('content-disposition')||'',/attachment/);assert.match(await report.text(),/Post-incident report/);
+  assert.equal((await fetch(`${url}/api/incidents/${id}/history`,{method:'POST',headers,body:JSON.stringify({channel:'slack'})})).status,409);
+  assert.equal((await fetch(`${url}/api/incidents/${id}/history?export=true`)).status,401);
   const raw=JSON.stringify(mockIncident());const signature=createHmac('sha256',secret).update(raw).digest('hex');const signed={'Content-Type':'application/json','X-PagerDuty-Signature':`v1=${signature}`};
   assert.equal((await fetch(`${url}/api/webhooks/pagerduty`,{method:'POST',headers:signed,body:raw+' '})).status,401);
   const valid=await fetch(`${url}/api/webhooks/pagerduty`,{method:'POST',headers:signed,body:raw});assert.equal(valid.status,202);

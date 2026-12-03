@@ -2,11 +2,15 @@ import {createHmac,timingSafeEqual} from 'node:crypto';
 export class HttpError extends Error{constructor(public status:number,message:string){super(message);}}
 export function sessionValue(){return createHmac('sha256',process.env.DASHBOARD_TOKEN||'').update('signalroom-dashboard-v1').digest('hex');}
 export function equal(a:string,b:string){const x=Buffer.from(a),y=Buffer.from(b);return x.length===y.length && timingSafeEqual(x,y);}
-export function authorize(req:Request){
- const token=process.env.DASHBOARD_TOKEN;
- if(!token){if(process.env.NODE_ENV==='production')throw new HttpError(503,'Configure DASHBOARD_TOKEN to enable hosted access');return;}
- const cookie=req.headers.get('cookie')?.split(';').map(s=>s.trim()).find(s=>s.startsWith('signalroom_session='))?.slice('signalroom_session='.length)||'';
- if(!equal(cookie,sessionValue()) && !equal(req.headers.get('authorization')||'',`Bearer ${token}`)) throw new HttpError(401,'Sign in to your incident workspace');
+export async function authorize(req:Request){
+ const bearer=req.headers.get('authorization')||'';
+ if(process.env.DASHBOARD_TOKEN && equal(bearer,`Bearer ${process.env.DASHBOARD_TOKEN}`))return {email:'automation'};
+ const token=req.headers.get('cookie')?.split(';').map(s=>s.trim()).find(s=>s.startsWith('signalroom_access='))?.slice('signalroom_access='.length);
+ if(!token)throw new HttpError(401,'Please sign in');
+ const {authRequest,allowedEmail}=await import('./identity');
+ const user=await authRequest('/user',undefined,token);
+ if(!allowedEmail(user.email))throw new HttpError(403,'Account is not invited to this workspace');
+ return {email:user.email as string};
 }
 export function sameOrigin(req:Request){
  const origin=req.headers.get('origin');if(!origin)return;
