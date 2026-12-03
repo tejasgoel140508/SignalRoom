@@ -2,6 +2,10 @@
 
 A deployment-aware incident workspace built with Next.js App Router, TypeScript, React, SQLite/PostgreSQL and optional Gemini triage. Local simulation runs without an account, external database, API key, or paid service.
 
+## Current status
+
+Signalroom currently runs on realistic simulated deployment incidents. Simulation exercises the same dashboard, database, AI-triage, timeline and report-export flow, but it does not represent live PagerDuty data and it never sends external notifications. Real-time PagerDuty ingestion, Slack notifications and outgoing PagerDuty alerts are planned integrations and will be added in a future release. The configuration variables and implementation notes below document the intended integration surface; they should not be read as proof that a live provider connection is currently active.
+
 ## 1. Project folder structure
 
 ```text
@@ -188,7 +192,9 @@ The incident panel shows the suspect deployment and evidence source. Real events
 
 Use j/k to navigate the filtered list and a to acknowledge; shortcuts are inactive while editing controls or viewing the simulation dialog. Search, SEV1–3 filters and named saved filters are available. Saved filters stay in this browser. Severity uses supplied custom details; otherwise high urgency maps to SEV2 and low to SEV3. Assign and escalation flags persist locally; they do not send pages. Acknowledge and resolve retain optional PagerDuty syncing.
 
-## Real accounts, notifications and real data setup
+## Planned real accounts, notifications and real data setup
+
+The following setup describes the planned provider connections. It is not required for the current simulation demo and does not make the current demo produce live PagerDuty data or real-time notifications until the provider adapters are released and verified.
 
 1. **Create a Supabase Free project for authentication.** In Authentication, enable the Email provider and keep email confirmation enabled. Under URL Configuration, set Site URL to your app's URL (use `http://localhost:3000` while developing, your HTTPS deployment URL when hosted). Copy the project URL and anon API key from the project settings. Never use a service-role key here. See [Supabase password authentication](https://supabase.com/docs/guides/auth/passwords).
 2. **Set server environment variables.** Copy `.env.example` to `.env.local` only if you do not already have that file. Preserve existing values. Set `SUPABASE_URL`, `SUPABASE_ANON_KEY`, and `AUTH_ALLOWED_EMAILS=you@example.com,teammate@example.com`. These emails are invitations to the shared incident workspace. To let any Supabase-confirmed email create an account, set `AUTH_ALLOWED_EMAILS=*`; this makes the workspace public to anyone who can register, so use it only for a controlled demo. The app does not store passwords: Supabase manages the accounts. The existing Neon database can remain your incident database; Supabase is used for authentication.
